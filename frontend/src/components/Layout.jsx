@@ -336,7 +336,7 @@ export default function Layout({ children, rol, navItems }) {
       })
       try {
         const res = await foroService.getNotificaciones()
-        ;(res.data || []).forEach(n => ids.push('bd-' + n.id))
+        ;(res.data || []).filter(n => n.tipo !== 'calificacion').forEach(n => ids.push('bd-' + n.id))
       } catch {}
       setHayNotis(ids.some(id => !leidas.includes(id)))
     }

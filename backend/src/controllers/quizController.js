@@ -1,5 +1,4 @@
-const { PrismaClient } = require('@prisma/client')
-const prisma = new PrismaClient()
+const prisma = require('../utils/prisma')
 
 // PROFESOR: crear quiz con preguntas
 const crearQuiz = async (req, res) => {

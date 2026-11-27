@@ -136,9 +136,9 @@ export default function StudentNotificaciones() {
 
     // Ordenar por fecha más reciente
     // Agregar notificaciones de la base de datos (ej: foro eliminado)
-    notisBD.forEach(n => {
-      const iconos = { foro_eliminado: '🗑️', quiz_nuevo: '❓', foro_nuevo: '💬' }
-      const colores = { foro_eliminado: 'red', quiz_nuevo: 'purple', foro_nuevo: 'purple' }
+    notisBD.filter(n => n.tipo !== 'calificacion').forEach(n => {
+      const iconos = { foro_eliminado: '🗑️', quiz_nuevo: '❓', foro_nuevo: '💬', mensaje: '✉️', anuncio: '📢' }
+      const colores = { foro_eliminado: 'red', quiz_nuevo: 'purple', foro_nuevo: 'purple', mensaje: 'purple', anuncio: 'orange' }
       lista.push({
         id: 'bd-' + n.id,
         tipo: n.tipo,

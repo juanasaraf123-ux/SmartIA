@@ -1,8 +1,7 @@
 const bcrypt = require('bcryptjs')
 const jwt = require('jsonwebtoken')
-const { PrismaClient } = require('@prisma/client')
 const { enviarCodigoRecuperacion } = require('../utils/mailer')
-const prisma = new PrismaClient()
+const prisma = require('../utils/prisma')
 
 const PRECIOS = { mensual: 70000, anual: 700000 }
 

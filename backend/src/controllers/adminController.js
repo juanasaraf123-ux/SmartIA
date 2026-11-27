@@ -1,6 +1,5 @@
-const { PrismaClient } = require('@prisma/client')
 const bcrypt = require('bcryptjs')
-const prisma = new PrismaClient()
+const prisma = require('../utils/prisma')
 
 const getStats = async (req, res) => {
   try {

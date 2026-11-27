@@ -38,6 +38,11 @@ model User {
   comentariosPub    ComentarioPub[]
   notificaciones    Notificacion[]
   intentosQuiz      IntentoQuiz[]
+  mensajesEnviados  MensajeDirecto[] @relation("Remitente")
+  mensajesRecibidos MensajeDirecto[] @relation("Destinatario")
+  anuncios          Anuncio[]
+  recursos          RecursoDocente[]
+  conversacionesIA  ConversacionIA[]
 }
 
 enum Rol {
@@ -97,6 +102,8 @@ model Materia {
   inscripciones Inscripcion[]
   forosTema     ForoTema[]
   quizzes       Quiz[]
+  anuncios      Anuncio[]
+  mensajes      MensajeDirecto[]
 }
 
 // ─── INSCRIPCIONES ───────────────────────────────────────────────────────────
@@ -124,6 +131,8 @@ model Actividad {
   foroActivo   Boolean  @default(false)
   soloForo     Boolean  @default(false)
   foroTema     String?
+  rubrica      Json?     // [{ criterio, descripcion, puntos }]
+  peso         Float     @default(1)
   materiaId    Int
   createdAt    DateTime @default(now())
 
@@ -167,6 +176,11 @@ model Entrega {
   archivoNombre String?
   entregado    Boolean  @default(false)
   calificacion Float?
+  retroalimentacion String?
+  analisisIA   Json?     // sugerencia de la IA (nota, criterios, fortalezas, mejoras)
+  calificadoPorIA Boolean @default(false)
+  fechaEntrega DateTime?
+  calificadoEn DateTime?
   estudianteId Int
   actividadId  Int
   createdAt    DateTime @default(now())
@@ -321,4 +335,62 @@ model Mensaje {
   createdAt DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ─── COMUNICACIÓN ────────────────────────────────────────────────────────────
+
+model MensajeDirecto {
+  id             Int      @id @default(autoincrement())
+  texto          String
+  leido          Boolean  @default(false)
+  remitenteId    Int
+  destinatarioId Int
+  materiaId      Int?
+  createdAt      DateTime @default(now())
+
+  remitente    User     @relation("Remitente", fields: [remitenteId], references: [id], onDelete: Cascade)
+  destinatario User     @relation("Destinatario", fields: [destinatarioId], references: [id], onDelete: Cascade)
+  materia      Materia? @relation(fields: [materiaId], references: [id], onDelete: SetNull)
+
+  @@index([remitenteId, destinatarioId])
+}
+
+model Anuncio {
+  id        Int      @id @default(autoincrement())
+  titulo    String
+  texto     String
+  importante Boolean @default(false)
+  materiaId Int
+  autorId   Int
+  createdAt DateTime @default(now())
+
+  materia Materia @relation(fields: [materiaId], references: [id], onDelete: Cascade)
+  autor   User    @relation(fields: [autorId], references: [id], onDelete: Cascade)
+}
+
+// ─── IA: BIBLIOTECA DE RECURSOS Y CONVERSACIONES ─────────────────────────────
+
+model RecursoDocente {
+  id         Int      @id @default(autoincrement())
+  tipo       String   // plan_clase | rubrica | quiz | adaptacion | ...
+  titulo     String
+  contenido  String
+  datos      Json?
+  profesorId Int
+  createdAt  DateTime @default(now())
+
+  profesor User @relation(fields: [profesorId], references: [id], onDelete: Cascade)
+}
+
+model ConversacionIA {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  contexto  String   @default("general")
+  mensajes  Json     // [{ role, content }]
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, contexto])
 }

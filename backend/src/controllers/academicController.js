@@ -1,5 +1,9 @@
-const { PrismaClient } = require('@prisma/client')
-const prisma = new PrismaClient()
+const prisma = require('../utils/prisma')
+const { preanalizarEnSegundoPlano, notificarCalificacion } = require('../utils/calificador')
+
+const limpiarRubrica = r => Array.isArray(r) && r.length
+  ? r.filter(c => c && c.criterio).map(c => ({ criterio: String(c.criterio), descripcion: String(c.descripcion || ''), puntos: Number(c.puntos) || 1 }))
+  : null
 
 // ── PERIODOS ─────────────────────────────────────────────────────────────────
 
@@ -291,7 +295,7 @@ const getMisInscripciones = async (req, res) => {
 
 const crearActividad = async (req, res) => {
   try {
-    const { materiaId, titulo, descripcion, fechaInicio, fechaLimite, foroActivo, soloForo, foroTema, foroFechaLimite, contenidos } = req.body
+    const { materiaId, titulo, descripcion, fechaInicio, fechaLimite, foroActivo, soloForo, foroTema, foroFechaLimite, contenidos, rubrica, peso } = req.body
     if (!titulo || !fechaLimite || !materiaId) return res.status(400).json({ message: 'Faltan campos obligatorios' })
 
     const materia = await prisma.materia.findUnique({
@@ -312,6 +316,8 @@ const crearActividad = async (req, res) => {
         foroActivo: foroActivo || false,
         soloForo: soloForo || false,
         foroTema: foroTema || null,
+        rubrica: limpiarRubrica(rubrica) ?? undefined,
+        peso: peso ? Math.max(0.1, Math.min(10, parseFloat(peso) || 1)) : 1,
         materiaId: parseInt(materiaId),
         contenidos: contenidos?.length ? {
           create: contenidos.map(c => ({
@@ -376,6 +382,13 @@ const getActividades = async (req, res) => {
         }
       }
     })
+    if (req.usuario.rol === 'ESTUDIANTE') {
+      // Un estudiante solo ve su propia entrega, y el análisis IA solo cuando ya tiene nota
+      return res.json(actividades.map(a => ({
+        ...a,
+        entregas: a.entregas.filter(e => e.estudianteId === req.usuario.id).map(e => e.calificacion == null ? { ...e, analisisIA: null } : e)
+      })))
+    }
     res.json(actividades)
   } catch (err) {
     console.error('ERROR GET ACTIVIDADES:', err)
@@ -408,7 +421,9 @@ const entregarActividad = async (req, res) => {
         texto,
         archivoUrl: archivoUrl || null,
         archivoNombre: archivoNombre || null,
-        entregado: true
+        entregado: true,
+        fechaEntrega: new Date(),
+        analisisIA: null
       },
       create: {
         estudianteId: req.usuario.id,
@@ -416,9 +431,12 @@ const entregarActividad = async (req, res) => {
         texto,
         archivoUrl: archivoUrl || null,
         archivoNombre: archivoNombre || null,
-        entregado: true
+        entregado: true,
+        fechaEntrega: new Date()
       }
     })
+    // La IA revisa la entrega en segundo plano para que el profesor la encuentre pre-calificada
+    if (entrega.calificacion == null) preanalizarEnSegundoPlano(entrega.id)
     res.json({ message: 'Entrega guardada', entrega })
   } catch (err) {
     console.error('ERROR ENTREGAR:', err)
@@ -429,8 +447,16 @@ const entregarActividad = async (req, res) => {
 const calificarEntrega = async (req, res) => {
   try {
     const { actividadId, estudianteId } = req.params
-    const { calificacion } = req.body
+    const { calificacion, retroalimentacion } = req.body
     if (calificacion === undefined) return res.status(400).json({ message: 'Calificacion requerida' })
+    const nota = parseFloat(calificacion)
+    if (isNaN(nota) || nota < 0 || nota > 10) return res.status(400).json({ message: 'La nota debe estar entre 0 y 10' })
+
+    const actividad = await prisma.actividad.findUnique({
+      where: { id: parseInt(actividadId) },
+      include: { materia: { include: { grado: { include: { periodo: true } } } } }
+    })
+    if (!actividad || actividad.materia.grado.periodo.profesorId !== req.usuario.id) return res.status(403).json({ message: 'Sin permiso' })
 
     const entrega = await prisma.entrega.update({
       where: {
@@ -439,8 +465,14 @@ const calificarEntrega = async (req, res) => {
           actividadId: parseInt(actividadId)
         }
       },
-      data: { calificacion: parseFloat(calificacion) }
+      data: {
+        calificacion: nota,
+        calificadoPorIA: false,
+        calificadoEn: new Date(),
+        ...(retroalimentacion !== undefined ? { retroalimentacion: retroalimentacion || null } : {})
+      }
     })
+    await notificarCalificacion(entrega.estudianteId, actividad, nota)
     res.json({ message: 'Calificacion guardada', entrega })
   } catch (err) {
     console.error('ERROR CALIFICAR:', err)
@@ -545,7 +577,7 @@ const responderForo = async (req, res) => {
 const editarActividad = async (req, res) => {
   try {
     const { id } = req.params
-    const { titulo, descripcion, fechaInicio, fechaLimite, contenidos } = req.body
+    const { titulo, descripcion, fechaInicio, fechaLimite, contenidos, rubrica } = req.body
 
     const actividad = await prisma.actividad.findUnique({
       where: { id: parseInt(id) },
@@ -559,6 +591,7 @@ const editarActividad = async (req, res) => {
     if (descripcion !== undefined) data.descripcion = descripcion || null
     if (fechaInicio !== undefined) data.fechaInicio = fechaInicio ? new Date(fechaInicio) : null
     if (fechaLimite !== undefined) data.fechaLimite = new Date(fechaLimite)
+    if (rubrica !== undefined) data.rubrica = limpiarRubrica(rubrica)
 
     await prisma.actividad.update({ where: { id: parseInt(id) }, data })
 
@@ -613,7 +646,6 @@ module.exports = {
   crearGrado, editarGrado, eliminarGrado,
   crearMateria, editarMateria, eliminarMateria, setCodigo,
   inscribirseConCodigo, getMiEstructura, getMisInscripciones,
-  crearActividad, getActividades, entregarActividad, calificarEntrega,
   crearActividad, getActividades, entregarActividad, calificarEntrega,
   editarActividad, eliminarActividad,
   getEstadisticas, responderForo,

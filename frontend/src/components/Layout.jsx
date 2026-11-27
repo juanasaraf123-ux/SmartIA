@@ -2,22 +2,31 @@ import { useState, useRef, useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useProfesor } from '../context/ProfesorContext'
-import { foroService } from '../services/api'
+import { foroService, comunicacionService } from '../services/api'
 
 const NAV_STUDENT = [
   { icon: '🏠', label: 'Inicio',         path: '/estudiante/dashboard' },
   { icon: '📚', label: 'Mis Cursos',     path: '/estudiante/cursos' },
   { icon: '📝', label: 'Tareas',         path: '/estudiante/tareas' },
+  { icon: '🧠', label: 'Aprende con IA', path: '/estudiante/aprende', ia: true },
+  { icon: '💬', label: 'Mensajes',       path: '/estudiante/mensajes', mensajes: true },
   { icon: '📈', label: 'Progreso',       path: '/estudiante/progreso' },
   { icon: '🎮', label: 'Juegos',         path: '/estudiante/juegos' },
   { icon: '🔔', label: 'Notificaciones', path: '/estudiante/notificaciones', badge: true },
 ]
 
 const NAV_TEACHER = [
-  { icon: '🏠', label: 'Inicio',       path: '/profesor/dashboard' },
-  { icon: '📚', label: 'Mis Cursos',   path: '/profesor/cursos' },
-  { icon: '🎓', label: 'Estudiantes',  path: '/profesor/estudiantes' },
-  { icon: '📊', label: 'Analiticas',   path: '/profesor/analiticas' },
+  { icon: '🏠', label: 'Inicio',         path: '/profesor/dashboard' },
+  { icon: '📚', label: 'Mis Cursos',     path: '/profesor/cursos' },
+  { icon: '📒', label: 'Planilla',       path: '/profesor/planilla' },
+  { seccion: 'Inteligencia artificial' },
+  { icon: '🧑‍⚖️', label: 'Calificador IA', path: '/profesor/calificar', ia: true },
+  { icon: '🪄', label: 'Estudio IA',     path: '/profesor/estudio', ia: true },
+  { icon: '🔭', label: 'Insights IA',    path: '/profesor/insights', ia: true },
+  { seccion: 'Grupo' },
+  { icon: '💬', label: 'Mensajes',       path: '/profesor/mensajes', mensajes: true },
+  { icon: '🎓', label: 'Estudiantes',    path: '/profesor/estudiantes' },
+  { icon: '📊', label: 'Analiticas',     path: '/profesor/analiticas' },
 ]
 
 /* ─── Search ─────────────────────────────────────── */
@@ -45,6 +54,11 @@ function SearchBar({ esProf }) {
       { tipo: 'Pagina', nombre: 'Estudiantes', icono: '🎓', ruta: '/profesor/estudiantes',  keys: 'estudiantes alumnos lista' },
       { tipo: 'Pagina', nombre: 'Analiticas',  icono: '📊', ruta: '/profesor/analiticas',   keys: 'analiticas estadisticas graficas datos reportes' },
       { tipo: 'Pagina', nombre: 'Mi Perfil',   icono: '👤', ruta: '/profesor/perfil',       keys: 'perfil cuenta configuracion ajustes membresia' },
+      { tipo: 'Pagina', nombre: 'Planilla de notas', icono: '📒', ruta: '/profesor/planilla', keys: 'planilla notas calificaciones excel promedio boletin' },
+      { tipo: 'IA', nombre: 'Calificador IA', icono: '🧑‍⚖️', ruta: '/profesor/calificar', keys: 'calificar calificador entregas revisar corregir rubrica ia' },
+      { tipo: 'IA', nombre: 'Estudio IA',     icono: '🪄', ruta: '/profesor/estudio',   keys: 'estudio plan clase quiz examen rubrica lectura adaptacion comunicado recursos ia generar' },
+      { tipo: 'IA', nombre: 'Insights IA',    icono: '🔭', ruta: '/profesor/insights',  keys: 'insights riesgo alertas diagnostico grupo ia' },
+      { tipo: 'Pagina', nombre: 'Mensajes',   icono: '💬', ruta: '/profesor/mensajes',  keys: 'mensajes chat anuncios comunicar escribir' },
     ]
     const paginasEst = [
       { tipo: 'Pagina', nombre: 'Inicio',         icono: '🏠', ruta: '/estudiante/dashboard',      keys: 'inicio dashboard resumen principal matricula' },
@@ -54,6 +68,8 @@ function SearchBar({ esProf }) {
       { tipo: 'Pagina', nombre: 'Juegos',         icono: '🎮', ruta: '/estudiante/juegos',         keys: 'juegos jugar trivia ahorcado' },
       { tipo: 'Pagina', nombre: 'Notificaciones', icono: '🔔', ruta: '/estudiante/notificaciones', keys: 'notificaciones avisos alertas' },
       { tipo: 'Pagina', nombre: 'Mi Perfil',      icono: '👤', ruta: '/estudiante/perfil',         keys: 'perfil cuenta configuracion ajustes' },
+      { tipo: 'IA', nombre: 'Aprende con IA',     icono: '🧠', ruta: '/estudiante/aprende',        keys: 'aprende tutor ia flashcards practica ruta plan estudio estudiar ayuda' },
+      { tipo: 'Pagina', nombre: 'Mensajes',       icono: '💬', ruta: '/estudiante/mensajes',       keys: 'mensajes chat profesor anuncios' },
     ]
     const paginas = esProf ? paginasProf : paginasEst
     paginas.forEach(pg => {
@@ -141,7 +157,7 @@ function SearchBar({ esProf }) {
 }
 
 /* ─── Sidebar ─────────────────────────────────────── */
-function Sidebar({ esProf, navItems, hayNotis }) {
+function Sidebar({ esProf, navItems, hayNotis, noLeidos }) {
   const { usuario, logout } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
@@ -173,7 +189,10 @@ function Sidebar({ esProf, navItems, hayNotis }) {
 
       {/* Nav */}
       <nav style={{ flex: 1, padding: '14px 12px', display: 'flex', flexDirection: 'column', gap: 2, overflowY: 'auto' }}>
-        {navItems.map(item => {
+        {navItems.map((item, idx) => {
+          if (item.seccion) return (
+            <p key={'s' + idx} style={{ fontSize: 10, fontWeight: 800, letterSpacing: '.08em', textTransform: 'uppercase', color: 'rgba(167,139,250,0.55)', margin: '14px 14px 4px' }}>{item.seccion}</p>
+          )
           const active = location.pathname === item.path || (item.path !== '/' && location.pathname.startsWith(item.path))
           const showBadge = item.badge && hayNotis
           return (
@@ -191,6 +210,10 @@ function Sidebar({ esProf, navItems, hayNotis }) {
               onMouseLeave={e => { if (!active) { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'rgba(209,213,219,0.75)' } }}>
               <span style={{ fontSize: 17, flexShrink: 0 }}>{item.icon}</span>
               <span style={{ flex: 1 }}>{item.label}</span>
+              {item.ia && !active && <span style={{ fontSize: 9, fontWeight: 800, padding: '2px 6px', borderRadius: 999, background: 'linear-gradient(90deg,#7C3AED,#DB2777)', color: '#fff' }}>IA</span>}
+              {item.mensajes && noLeidos > 0 && (
+                <span style={{ minWidth: 18, height: 18, borderRadius: 9, background: '#DB2777', color: '#fff', fontSize: 10, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 5px' }}>{noLeidos}</span>
+              )}
               {showBadge && (
                 <span style={{ minWidth: 18, height: 18, borderRadius: 9, background: '#EF4444', color: '#fff', fontSize: 10, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 4px' }}>!</span>
               )}
@@ -211,7 +234,7 @@ function Sidebar({ esProf, navItems, hayNotis }) {
             </div>
           </div>
         </div>
-        <p style={{ fontSize: 11, color: 'rgba(209,213,219,0.6)', margin: 0, lineHeight: 1.4 }}>Tu asistente inteligente para ensenar mejor.</p>
+        <p style={{ fontSize: 11, color: 'rgba(209,213,219,0.6)', margin: 0, lineHeight: 1.4 }}>{esProf ? 'Pregúntame lo que sea con el botón 🤖 de abajo a la derecha.' : 'Tu tutor está disponible 24/7 en "Aprende con IA".'}</p>
       </div>
 
       {/* Usuario */}
@@ -310,12 +333,21 @@ function TopBar({ rol, hayNotis }) {
 }
 
 /* ─── Layout ──────────────────────────────────────── */
-export default function Layout({ children, rol, navItems }) {
+export default function Layout({ children, rol }) {
   const { usuario } = useAuth()
   const { inscripciones } = useProfesor()
   const [hayNotis, setHayNotis] = useState(false)
+  const [noLeidos, setNoLeidos] = useState(0)
   const esProf = rol === 'PROFESOR'
-  const nav = navItems || (esProf ? NAV_TEACHER : NAV_STUDENT)
+  const nav = esProf ? NAV_TEACHER : NAV_STUDENT
+
+  useEffect(() => {
+    if (!usuario) return
+    const contar = () => comunicacionService.noLeidos().then(r => setNoLeidos(r.data.total || 0)).catch(() => {})
+    contar()
+    const t = setInterval(contar, 30000)
+    return () => clearInterval(t)
+  }, [usuario])
 
   useEffect(() => {
     if (rol !== 'ESTUDIANTE' || !usuario) return
@@ -345,7 +377,7 @@ export default function Layout({ children, rol, navItems }) {
 
   return (
     <div style={{ display: 'flex', minHeight: '100vh', background: '#0F0A1E', fontFamily: 'Poppins,sans-serif' }}>
-      <Sidebar esProf={esProf} navItems={nav} hayNotis={hayNotis} />
+      <Sidebar esProf={esProf} navItems={nav} hayNotis={hayNotis} noLeidos={noLeidos} />
       <div style={{ flex: 1, marginLeft: 240, display: 'flex', flexDirection: 'column' }}>
         <TopBar rol={rol} hayNotis={hayNotis} />
         <main style={{ flex: 1, marginTop: 64, padding: '24px', minHeight: 'calc(100vh - 64px)' }}>

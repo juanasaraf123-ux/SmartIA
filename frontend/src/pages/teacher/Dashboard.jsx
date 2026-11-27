@@ -85,6 +85,8 @@ export default function TeacherDashboard() {
   })).sort((a, b) => b.sinCalif - a.sinCalif).slice(0, 5)
 
   const nombre = usuario?.nombre?.split(' ')[0] || ''
+  const sugerenciasIA = todasActs.reduce((a, act) => a + (act.entregas?.filter(e => e.entregado && e.calificacion == null && e.analisisIA?.nota != null).length || 0), 0)
+  const porCalificar = todasActs.reduce((a, act) => a + (act.entregas?.filter(e => e.entregado && e.calificacion == null).length || 0), 0)
 
   const stats = [
     { label: 'Cursos activos',        val: todasMaterias.length, icon: '📚', color: '#A78BFA', bg: 'rgba(124,58,237,0.2)'  },
@@ -148,6 +150,28 @@ export default function TeacherDashboard() {
             </div>
           </div>
         </Card>
+
+        {/* Copiloto IA */}
+        <div className="es-ai-border" style={{ padding: '18px 22px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+            <div style={{ width: 48, height: 48, borderRadius: 14, background: 'linear-gradient(135deg,#7C3AED,#DB2777)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, flexShrink: 0 }}>✨</div>
+            <div style={{ flex: 1, minWidth: 240 }}>
+              <p style={{ fontWeight: 800, color: '#fff', margin: 0, fontSize: 15 }}>
+                {sugerenciasIA > 0 ? 'Tu copiloto ya revisó ' + sugerenciasIA + ' entrega' + (sugerenciasIA !== 1 ? 's' : '') + ' por ti'
+                  : porCalificar > 0 ? 'Tienes ' + porCalificar + ' entrega' + (porCalificar !== 1 ? 's' : '') + ' por calificar'
+                  : 'Todo al día. ¿Preparamos la próxima clase?'}
+              </p>
+              <p style={{ fontSize: 12.5, color: 'rgba(209,213,219,0.75)', margin: '3px 0 0' }}>
+                {sugerenciasIA > 0 ? 'Notas y retroalimentación sugeridas con tu rúbrica, listas para que las apruebes.' : porCalificar > 0 ? 'La IA puede analizarlas con tu rúbrica en segundos.' : 'Crea un plan de clase, un quiz o material adaptado con IA.'}
+              </p>
+            </div>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              {porCalificar > 0 && <button onClick={() => navigate('/profesor/calificar')} style={{ background: 'linear-gradient(135deg,#7C3AED,#DB2777)', color: '#fff', border: 'none', borderRadius: 12, padding: '9px 16px', fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: 'Poppins,sans-serif' }}>🧑‍⚖️ Calificar con IA</button>}
+              <button onClick={() => navigate('/profesor/estudio')} style={{ background: 'rgba(124,58,237,0.15)', color: '#C4B5FD', border: '1px solid rgba(124,58,237,0.35)', borderRadius: 12, padding: '9px 16px', fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: 'Poppins,sans-serif' }}>🪄 Estudio IA</button>
+              <button onClick={() => navigate('/profesor/insights')} style={{ background: 'rgba(124,58,237,0.15)', color: '#C4B5FD', border: '1px solid rgba(124,58,237,0.35)', borderRadius: 12, padding: '9px 16px', fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: 'Poppins,sans-serif' }}>🔭 ¿Quién está en riesgo?</button>
+            </div>
+          </div>
+        </div>
 
         {/* Resumen general */}
         <div>

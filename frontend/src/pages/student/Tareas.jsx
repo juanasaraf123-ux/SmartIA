@@ -112,7 +112,7 @@ export default function StudentTareas() {
               const dias = Math.ceil((new Date(t.fechaLimite) - new Date()) / (1000 * 60 * 60 * 24))
               const urgente = t.estado === 'pendiente' && dias >= 0 && dias <= 2
               return (
-                <button key={t.id} onClick={() => navigate('/estudiante/cursos')}
+                <button key={t.id} onClick={() => { const insc = inscripciones.find(i => i.materiaName === t.materiaName); navigate('/estudiante/cursos' + (insc ? '?insc=' + insc.id : '')) }}
                   style={{
                     width: '100%', background: urgente ? 'rgba(245,158,11,0.08)' : '#1C1535',
                     borderRadius: 16, padding: '18px 20px', textAlign: 'left',
@@ -130,6 +130,9 @@ export default function StudentTareas() {
                     <h4 className="font-bold text-[#E5E7EB] truncate">{t.titulo}</h4>
                     <p className="text-xs text-[rgba(156,163,175,0.5)] mt-0.5">{(t.materiaName || '') + ' · ' + (t.gradoName || '')}</p>
                     <p className="text-xs text-[rgba(156,163,175,0.5)] mt-0.5">{'⏰ ' + fmt(t.fechaLimite)}</p>
+                    {t.estado === 'calificada' && t.entrega?.retroalimentacion && (
+                      <p className="text-xs mt-1.5 line-clamp-2" style={{ color: '#C4B5FD' }}>💬 {t.entrega.retroalimentacion}</p>
+                    )}
                   </div>
                   <span className={'text-xs px-3 py-1.5 rounded-full font-semibold border flex-shrink-0 ' + b.cls}>{b.txt}</span>
                 </button>

@@ -3,6 +3,8 @@ import { useAuth } from '../../context/AuthContext'
 import { useProfesor } from '../../context/ProfesorContext'
 import { academicService, foroService, quizService } from '../../services/api'
 import Layout from '../../components/Layout'
+import RevisorBorrador from '../../components/ia/RevisorBorrador'
+import Retroalimentacion from '../../components/ia/Retroalimentacion'
 import { subirArchivo } from '../../services/supabase'
 import { useSearchParams } from 'react-router-dom'
 import { fmtBogota } from '../../utils/dates'
@@ -547,6 +549,7 @@ export default function StudentCursos() {
                         <p className="text-[rgba(156,163,175,0.7)]">⏳ Tu profesor aun no ha calificado</p>
                       </div>
                     )}
+                    <Retroalimentacion entrega={miEntrega} tema={actActual.titulo} />
                     {miEntrega.texto && (
                       <div style={{ background: "rgba(124,58,237,0.06)" }} className="rounded-xl p-4 border border-[rgba(124,58,237,0.15)]">
                         <p className="text-xs font-semibold text-[rgba(156,163,175,0.7)] mb-2">Tu respuesta:</p>
@@ -593,6 +596,7 @@ export default function StudentCursos() {
                       <input id="fileEnt" type="file" className="hidden" onChange={e => setArchivo(e.target.files[0])} />
                       {archivo ? <p className="text-purple-600 font-semibold text-sm">{'✅ ' + archivo.name}</p> : <p className="text-[rgba(156,163,175,0.7)] text-sm">📎 Adjuntar archivo (opcional)</p>}
                     </div>
+                    <RevisorBorrador actividadId={actActual.id} texto={textoEntrega} />
                     <button onClick={enviarEntrega} disabled={!textoEntrega.trim() && !archivo}
                       className="w-full bg-purple-600 text-white py-3 rounded-xl font-semibold hover:bg-purple-700 transition-all shadow-md disabled:opacity-40">
                       📤 Enviar entrega

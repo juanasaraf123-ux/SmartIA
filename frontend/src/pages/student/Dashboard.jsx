@@ -117,6 +117,21 @@ export default function StudentDashboard() {
           </div>
         </Card>
 
+        {/* Aprende con IA */}
+        <div className="es-ai-border" style={{ padding: '18px 22px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+            <div style={{ width: 48, height: 48, borderRadius: 14, background: 'linear-gradient(135deg,#7C3AED,#DB2777)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, flexShrink: 0 }}>🧠</div>
+            <div style={{ flex: 1, minWidth: 220 }}>
+              <p style={{ fontWeight: 800, color: '#fff', margin: 0, fontSize: 15 }}>{pendientes > 0 ? 'Tienes ' + pendientes + ' pendiente' + (pendientes !== 1 ? 's' : '') + '. Armemos tu plan.' : '¿Qué quieres aprender hoy?'}</p>
+              <p style={{ fontSize: 12.5, color: 'rgba(209,213,219,0.75)', margin: '3px 0 0' }}>Tu tutor IA te guía paso a paso, crea tu ruta de estudio y te pone a prueba. Sin hacerte la tarea 😉</p>
+            </div>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <button onClick={() => navigate('/estudiante/aprende?tab=ruta')} style={{ background: 'linear-gradient(135deg,#7C3AED,#DB2777)', color: '#fff', border: 'none', borderRadius: 12, padding: '9px 16px', fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: 'Poppins,sans-serif' }}>🗺️ Mi ruta de estudio</button>
+              <button onClick={() => navigate('/estudiante/aprende')} style={{ background: 'rgba(124,58,237,0.15)', color: '#C4B5FD', border: '1px solid rgba(124,58,237,0.35)', borderRadius: 12, padding: '9px 16px', fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: 'Poppins,sans-serif' }}>🧑‍🏫 Hablar con el tutor</button>
+            </div>
+          </div>
+        </div>
+
         {/* Matricula */}
         <Card style={{ padding: 20, borderLeft: '3px solid #7C3AED' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>

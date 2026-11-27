@@ -6,6 +6,10 @@ import { useSearchParams } from 'react-router-dom'
 import { foroService, quizService } from '../../services/api'
 import { subirContenido } from '../../services/supabase'
 import { toBogotaISO, toDatetimeLocal, fmtBogota } from '../../utils/dates'
+import { iaPro, errorMsg } from '../../services/api'
+import RubricaEditor from '../../components/ia/RubricaEditor'
+import AnalisisIA from '../../components/ia/AnalisisIA'
+import { Markdown } from '../../components/ui'
 
 const NAV = [
   { icon: '🏠', label: 'Inicio', path: '/profesor/dashboard' },
@@ -99,6 +103,9 @@ export default function TeacherCursos() {
   const [confirmDelQuiz, setConfirmDelQuiz] = useState(null)
 
   const [subiendoCont, setSubiendoCont] = useState(false)
+  const [temaIA, setTemaIA] = useState('')
+  const [generandoAct, setGenerandoAct] = useState(false)
+  const [resumenForoIA, setResumenForoIA] = useState({ cargando: false, texto: '' })
   const [tipoSelEdit, setTipoSelEdit] = useState(null)
   const [contTempEdit, setContTempEdit] = useState({ texto: '', url: '', archivo: null })
   const [subiendoContEdit, setSubiendoContEdit] = useState(false)
@@ -197,6 +204,23 @@ export default function TeacherCursos() {
     setTipoSel(null); setContTemp({ texto: '', url: '', archivo: null }); setPreguntas([])
   }
 
+  const generarActividadIA = async () => {
+    if (!temaIA.trim()) return
+    setGenerandoAct(true)
+    try {
+      const r = await iaPro.actividad({ tema: temaIA, materia: materiaSel?.nombre, grado: gradoSel?.nombre })
+      const d = r.data
+      setNuevaAct(p => ({
+        ...p,
+        titulo: d.titulo || p.titulo,
+        descripcion: d.descripcion || p.descripcion,
+        rubrica: d.rubrica || [],
+        contenidos: [...p.contenidos.filter(c => !c.generadoIA), ...(d.instrucciones ? [{ tipo: 'explicacion', label: 'Instrucciones', icon: '📋', texto: d.instrucciones, generadoIA: true }] : [])]
+      }))
+    } catch (e) { alert(errorMsg(e, 'La IA no pudo generar la actividad')) }
+    finally { setGenerandoAct(false) }
+  }
+
   const crearActividad = async () => {
     if (!nuevaAct.titulo || !nuevaAct.fechaLimite) return
     try {
@@ -206,7 +230,8 @@ export default function TeacherCursos() {
         fechaLimite: toBogotaISO(nuevaAct.fechaLimite),
         foroFechaLimite: toBogotaISO(nuevaAct.foroFechaLimite),
       })
-      setNuevaAct({ titulo: '', descripcion: '', fechaInicio: '', fechaLimite: '', contenidos: [], foroActivo: false, foroTema: '', foroFechaLimite: '' })
+      setNuevaAct({ titulo: '', descripcion: '', fechaInicio: '', fechaLimite: '', contenidos: [], foroActivo: false, foroTema: '', foroFechaLimite: '', rubrica: [] })
+      setTemaIA('')
       setShowModalAct(false)
     } catch { alert('Error creando actividad') }
   }
@@ -279,7 +304,7 @@ export default function TeacherCursos() {
   }
 
   const abrirForo = async (f) => {
-    setForoSel(f); setVista('foro_detalle')
+    setForoSel(f); setResumenForoIA({ cargando: false, texto: '' }); setVista('foro_detalle')
     await cargarForos(materiaSel.id)
   }
 
@@ -356,6 +381,13 @@ export default function TeacherCursos() {
     if (isNaN(n) || n < 0 || n > 10) return
     try {
       await calificarEntrega(periodoSel.id, gradoSel.id, materiaSel.id, actividadSel.id, estudianteSel.id, n)
+      setVista('actividad_detalle'); setEntregaSel(null); setEstudianteSel(null); setNotaTemp('')
+    } catch { alert('Error guardando nota') }
+  }
+
+  const guardarNotaIA = async (nota, retro) => {
+    try {
+      await calificarEntrega(periodoSel.id, gradoSel.id, materiaSel.id, actividadSel.id, estudianteSel.id, nota, retro)
       setVista('actividad_detalle'); setEntregaSel(null); setEstudianteSel(null); setNotaTemp('')
     } catch { alert('Error guardando nota') }
   }
@@ -789,7 +821,7 @@ export default function TeacherCursos() {
 
           {/* CALIFICAR */}
           {vista === 'calificar' && entregaSel && (
-            <div className="max-w-2xl space-y-5">
+            <div className="max-w-4xl space-y-5">
               <div style={{ background: "#1C1535", borderRadius: 16, border: "1px solid rgba(124,58,237,0.18)" }} className="p-6 shadow-sm">
                 <h3 className="font-bold text-[#E5E7EB] mb-1">Entrega de {estudianteSel?.nombre}</h3>
                 {entregaSel.texto && <div style={{ background: "rgba(124,58,237,0.06)" }} className="rounded-xl p-4 text-sm text-[#D1D5DB] mt-3">{entregaSel.texto}</div>}
@@ -804,15 +836,7 @@ export default function TeacherCursos() {
                   </a>
                 )}
               </div>
-              <div style={{ background: "#1C1535", borderRadius: 16, border: "1px solid rgba(124,58,237,0.18)" }} className="p-6 shadow-sm">
-                <h3 className="font-bold text-[#E5E7EB] mb-4">Asignar calificacion</h3>
-                <div className="flex items-center gap-4">
-                  <input type="number" min="0" max="10" step="0.5" value={notaTemp} onChange={e => setNotaTemp(e.target.value)}
-                    placeholder="0.0" className="w-32 border-2 border-[rgba(124,58,237,0.2)] rounded-xl px-4 py-3 text-center text-2xl font-bold bg-white text-gray-900 focus:outline-none focus:border-purple-400 transition-all" />
-                  <span className="text-[rgba(156,163,175,0.5)]">/ 10</span>
-                  <button onClick={guardarNota} className="flex-1 bg-purple-600 text-white py-3 rounded-xl font-semibold hover:bg-purple-700 transition-all shadow-md">Guardar Calificacion</button>
-                </div>
-              </div>
+              <AnalisisIA entrega={entregaSel} onGuardar={guardarNotaIA} />
             </div>
           )}
 
@@ -832,6 +856,22 @@ export default function TeacherCursos() {
                   </div>
                 </div>
               </div>
+
+              {foroActual.publicaciones?.length > 0 && (
+                <div className="es-ai-border p-5">
+                  <div className="flex items-center justify-between gap-3 flex-wrap">
+                    <p className="font-bold text-white text-sm">✨ Resumen del foro con IA <span className="font-normal text-xs" style={{ color: 'rgba(156,163,175,0.8)' }}>· ideas clave, errores conceptuales y quién participó superficialmente</span></p>
+                    <button disabled={resumenForoIA.cargando} onClick={async () => {
+                      setResumenForoIA({ cargando: true, texto: '' })
+                      try { const r = await iaPro.resumenForo(foroActual.id); setResumenForoIA({ cargando: false, texto: r.data.contenido }) }
+                      catch (e) { setResumenForoIA({ cargando: false, texto: '⚠️ ' + errorMsg(e, 'No se pudo resumir') }) }
+                    }} className="px-4 py-2 rounded-xl text-white text-xs font-bold disabled:opacity-50" style={{ background: 'linear-gradient(135deg,#7C3AED,#DB2777)' }}>
+                      {resumenForoIA.cargando ? '⏳ Analizando...' : resumenForoIA.texto ? '🔄 Actualizar' : '✨ Resumir participaciones'}
+                    </button>
+                  </div>
+                  {resumenForoIA.texto && <div className="mt-4"><Markdown compact>{resumenForoIA.texto}</Markdown></div>}
+                </div>
+              )}
 
               <p className="text-sm font-bold text-[rgba(156,163,175,0.7)] uppercase tracking-wider">
                 Participaciones ({foroActual.publicaciones?.length || 0})
@@ -1066,12 +1106,20 @@ export default function TeacherCursos() {
               <p style={{ color: "rgba(156,163,175,0.6)", fontSize: 13, margin: "4px 0 0" }}>{gradoSel?.nombre} · {materiaSel?.nombre}</p>
             </div>
             <div style={{ flex: 1, overflowY: "auto", padding: 28, display: "flex", flexDirection: "column", gap: 16 }}>
+              <div className="es-ai-border" style={{ padding: 16 }}>
+                <p style={{ fontSize: 13, fontWeight: 700, color: '#F3F4F6', margin: '0 0 8px' }}>✨ Crear con IA <span style={{ fontWeight: 400, color: 'rgba(156,163,175,0.8)', fontSize: 12 }}>· escribe el tema y la IA arma título, instrucciones y rúbrica</span></p>
+                <div className="flex gap-2">
+                  <input value={temaIA} onChange={e => setTemaIA(e.target.value)} onKeyDown={e => e.key === 'Enter' && generarActividadIA()} placeholder="Ej: taller sobre el ciclo del agua con ejemplos del barrio" className="es-input" />
+                  <button onClick={generarActividadIA} disabled={!temaIA.trim() || generandoAct} className="px-4 rounded-xl text-white text-sm font-bold disabled:opacity-40 whitespace-nowrap" style={{ background: 'linear-gradient(135deg,#7C3AED,#DB2777)' }}>{generandoAct ? '⏳ Creando...' : '✨ Generar'}</button>
+                </div>
+              </div>
               <div><label className={lbl}>Titulo *</label><input value={nuevaAct.titulo} onChange={e => setNuevaAct(p => ({ ...p, titulo: e.target.value }))} placeholder="Titulo de la actividad" className={inp} style={{ background: "rgba(255,255,255,0.06)", border: "1.5px solid rgba(124,58,237,0.3)", color: "#E5E7EB" }} /></div>
               <div><label className={lbl}>Descripcion</label><textarea value={nuevaAct.descripcion} onChange={e => setNuevaAct(p => ({ ...p, descripcion: e.target.value }))} rows={3} placeholder="Instrucciones..." className={inp + ' resize-none'} style={{ background: 'rgba(255,255,255,0.06)', border: '1.5px solid rgba(124,58,237,0.3)', color: '#E5E7EB' }} /></div>
               <div className="grid grid-cols-2 gap-4">
                 <div><label className={lbl}>Fecha inicio</label><input type="datetime-local" value={nuevaAct.fechaInicio} onChange={e => setNuevaAct(p => ({ ...p, fechaInicio: e.target.value }))} className={inp} style={{ background: "rgba(255,255,255,0.06)", border: "1.5px solid rgba(124,58,237,0.3)", color: "#E5E7EB" }} /></div>
                 <div><label className={lbl}>Fecha limite *</label><input type="datetime-local" value={nuevaAct.fechaLimite} onChange={e => setNuevaAct(p => ({ ...p, fechaLimite: e.target.value }))} className={inp} style={{ background: "rgba(255,255,255,0.06)", border: "1.5px solid rgba(124,58,237,0.3)", color: "#E5E7EB" }} /></div>
               </div>
+              <RubricaEditor value={nuevaAct.rubrica || []} onChange={rubrica => setNuevaAct(p => ({ ...p, rubrica }))} titulo={nuevaAct.titulo} descripcion={nuevaAct.descripcion} materia={materiaSel?.nombre} grado={gradoSel?.nombre} />
               {nuevaAct.contenidos.length > 0 && (
                 <div className="space-y-2">
                   <p style={{ fontSize: 13, fontWeight: 600, color: "rgba(167,139,250,0.8)" }}>Contenidos ({nuevaAct.contenidos.length})</p>
@@ -1120,7 +1168,7 @@ export default function TeacherCursos() {
               </div>
             </div>
             <div style={{ padding: "16px 28px", borderTop: "1px solid rgba(124,58,237,0.15)", display: "flex", gap: 10, flexShrink: 0 }}>
-              <button onClick={() => { setShowModalAct(false); setNuevaAct({ titulo: '', descripcion: '', fechaInicio: '', fechaLimite: '', contenidos: [], foroActivo: false, foroTema: '', foroFechaLimite: '' }); setTipoSel(null) }}
+              <button onClick={() => { setShowModalAct(false); setNuevaAct({ titulo: '', descripcion: '', fechaInicio: '', fechaLimite: '', contenidos: [], foroActivo: false, foroTema: '', foroFechaLimite: '', rubrica: [] }); setTipoSel(null); setTemaIA('') }}
                 style={{ flex: 1, background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", color: "#D1D5DB", padding: "12px", borderRadius: 12, fontFamily: "Poppins,sans-serif", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>Cancelar</button>
               <button onClick={crearActividad} disabled={!nuevaAct.titulo || !nuevaAct.fechaLimite}
                 className="flex-1 bg-purple-600 text-white py-3 rounded-xl font-bold hover:bg-purple-700 shadow-md disabled:opacity-40 text-sm">Crear Actividad</button>

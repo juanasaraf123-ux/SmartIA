@@ -18,6 +18,13 @@ import StudentPerfil from './pages/student/Perfil'
 import AIBot from './components/AIBot'
 import Renovar from './pages/auth/Renovar'
 import RecuperarPassword from './pages/auth/RecuperarPassword'
+import Landing from './pages/Landing'
+import Planilla from './pages/teacher/Planilla'
+import Calificador from './pages/teacher/Calificador'
+import EstudioIA from './pages/teacher/EstudioIA'
+import Insights from './pages/teacher/Insights'
+import Mensajes from './pages/shared/Mensajes'
+import AprendeIA from './pages/student/AprendeIA'
 
 const Ruta = ({ children, rol }) => {
   const { usuario, loading } = useAuth()
@@ -40,7 +47,7 @@ export default function App() {
     <Router>
       <Routes>
         <Route path="/" element={
-          !usuario ? <Navigate to="/login" replace /> :
+          !usuario ? <Landing /> :
           usuario.rol === 'ADMIN' ? <Navigate to="/admin/dashboard" replace /> :
           usuario.rol === 'PROFESOR' ? <Navigate to="/profesor/dashboard" replace /> :
           <Navigate to="/estudiante/dashboard" replace />
@@ -59,6 +66,12 @@ export default function App() {
         <Route path="/profesor/estudiantes" element={<Ruta rol="PROFESOR"><TeacherEstudiantes /></Ruta>} />
         <Route path="/profesor/analiticas"  element={<Ruta rol="PROFESOR"><TeacherAnaliticas /></Ruta>} />
         <Route path="/profesor/perfil"      element={<Ruta rol="PROFESOR"><TeacherPerfil /></Ruta>} />
+        <Route path="/profesor/planilla"    element={<Ruta rol="PROFESOR"><Planilla /></Ruta>} />
+        <Route path="/profesor/calificar"   element={<Ruta rol="PROFESOR"><Calificador /></Ruta>} />
+        <Route path="/profesor/estudio"     element={<Ruta rol="PROFESOR"><EstudioIA /></Ruta>} />
+        <Route path="/profesor/insights"    element={<Ruta rol="PROFESOR"><Insights /></Ruta>} />
+        <Route path="/profesor/mensajes"    element={<Ruta rol="PROFESOR"><Mensajes /></Ruta>} />
+        <Route path="/profesor/asistente"   element={<Navigate to="/profesor/estudio" replace />} />
         <Route path="/profesor/periodos"    element={<Navigate to="/profesor/cursos" replace />} />
         <Route path="/profesor/actividades" element={<Navigate to="/profesor/cursos" replace />} />
 
@@ -70,6 +83,9 @@ export default function App() {
         <Route path="/estudiante/juegos"         element={<Ruta rol="ESTUDIANTE"><StudentJuegos /></Ruta>} />
         <Route path="/estudiante/notificaciones" element={<Ruta rol="ESTUDIANTE"><StudentNotificaciones /></Ruta>} />
         <Route path="/estudiante/perfil"         element={<Ruta rol="ESTUDIANTE"><StudentPerfil /></Ruta>} />
+        <Route path="/estudiante/aprende"        element={<Ruta rol="ESTUDIANTE"><AprendeIA /></Ruta>} />
+        <Route path="/estudiante/mensajes"       element={<Ruta rol="ESTUDIANTE"><Mensajes /></Ruta>} />
+        <Route path="/estudiante/asistente"      element={<Navigate to="/estudiante/aprende" replace />} />
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

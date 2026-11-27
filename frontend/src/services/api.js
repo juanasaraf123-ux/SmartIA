@@ -66,7 +66,7 @@ export const academicService = {
   editarActividad: (id, data) => api.put('/academic/actividades/' + id, data),
   eliminarActividad: (id) => api.delete('/academic/actividades/' + id),
   getActividades: (materiaId) => api.get('/academic/materias/' + materiaId + '/actividades'),
-  calificarEntrega: (actividadId, estudianteId, calificacion) => api.put('/academic/actividades/' + actividadId + '/calificar/' + estudianteId, { calificacion }),
+  calificarEntrega: (actividadId, estudianteId, calificacion, retroalimentacion) => api.put('/academic/actividades/' + actividadId + '/calificar/' + estudianteId, { calificacion, retroalimentacion }),
 
   // Estudiante
   inscribirseConCodigo: (codigo) => api.post('/academic/inscribirse', { codigo }),
@@ -111,3 +111,51 @@ export const quizService = {
   responderQuiz: (id, respuestas) => api.post('/quiz/' + id + '/responder', { respuestas }),
 }
 export default api
+// ── IA avanzada ─────────────────────────────────────────────────────────────
+export const iaPro = {
+  chat: (data) => api.post('/ia/chat', data),
+  // Profesor
+  calificarEntrega: (entregaId, aplicar = false) => api.post('/ia/calificar/entrega/' + entregaId, { aplicar }),
+  calificarActividad: (actividadId, data = {}) => api.post('/ia/calificar/actividad/' + actividadId, data),
+  rubrica: (data) => api.post('/ia/rubrica', data),
+  actividad: (data) => api.post('/ia/actividad', data),
+  quiz: (data) => api.post('/ia/quiz', data),
+  herramienta: (herramienta, campos) => api.post('/ia/herramienta', { herramienta, campos }),
+  redactarMensaje: (data) => api.post('/ia/redactar-mensaje', data),
+  insights: (materiaId) => api.post('/ia/insights/' + materiaId),
+  resumenForo: (foroTemaId) => api.post('/ia/resumen-foro/' + foroTemaId),
+  recursos: () => api.get('/ia/recursos'),
+  guardarRecurso: (data) => api.post('/ia/recursos', data),
+  eliminarRecurso: (id) => api.delete('/ia/recursos/' + id),
+  // Estudiante
+  tutor: (data) => api.post('/ia/tutor', data),
+  conversacion: (contexto) => api.get('/ia/conversacion/' + contexto),
+  borrarConversacion: (contexto) => api.delete('/ia/conversacion/' + contexto),
+  ruta: () => api.post('/ia/ruta'),
+  flashcards: (data) => api.post('/ia/flashcards', data),
+  practica: (data) => api.post('/ia/practica', data),
+  revisarBorrador: (actividadId, texto) => api.post('/ia/revisar-borrador/' + actividadId, { texto }),
+}
+
+// ── Planilla de notas ───────────────────────────────────────────────────────
+export const planillaService = {
+  get: (materiaId) => api.get('/planilla/materia/' + materiaId),
+  guardarNota: (data) => api.put('/planilla/nota', data),
+  entregas: (actividadId) => api.get('/planilla/actividad/' + actividadId + '/entregas'),
+  configurar: (actividadId, data) => api.put('/planilla/actividad/' + actividadId, data),
+  aprobarIA: (actividadId, entregaIds) => api.post('/planilla/actividad/' + actividadId + '/aprobar-ia', { entregaIds }),
+}
+
+// ── Comunicación ────────────────────────────────────────────────────────────
+export const comunicacionService = {
+  contactos: () => api.get('/comunicacion/contactos'),
+  noLeidos: () => api.get('/comunicacion/no-leidos'),
+  conversacion: (userId, desde) => api.get('/comunicacion/conversacion/' + userId, { params: desde ? { desde } : {} }),
+  enviar: (data) => api.post('/comunicacion/mensajes', data),
+  grupal: (data) => api.post('/comunicacion/mensaje-grupal', data),
+  anuncios: () => api.get('/comunicacion/anuncios'),
+  crearAnuncio: (data) => api.post('/comunicacion/anuncios', data),
+  eliminarAnuncio: (id) => api.delete('/comunicacion/anuncios/' + id),
+}
+
+export const errorMsg = (err, def = 'Ocurrió un error') => err?.response?.data?.message || def

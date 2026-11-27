@@ -184,6 +184,7 @@ export const ProfesorProvider = ({ children }) => {
         foroTema: actividad.foroTema || null,
         foroFechaLimite: actividad.foroFechaLimite || null,
         contenidos: actividad.contenidos || [],
+        rubrica: actividad.rubrica?.length ? actividad.rubrica : undefined,
       })
       await cargarActividades(materiaId)
     } catch (err) {
@@ -218,9 +219,9 @@ export const ProfesorProvider = ({ children }) => {
     }
   }
 
-  const calificarEntrega = async (periodoId, gradoId, materiaId, actividadId, estudianteId, calificacion) => {
+  const calificarEntrega = async (periodoId, gradoId, materiaId, actividadId, estudianteId, calificacion, retroalimentacion) => {
     try {
-      await academicService.calificarEntrega(actividadId, estudianteId, calificacion)
+      await academicService.calificarEntrega(actividadId, estudianteId, calificacion, retroalimentacion)
       await cargarActividades(materiaId)
     } catch (err) {
       console.error('Error calificando:', err)
@@ -246,7 +247,6 @@ export const ProfesorProvider = ({ children }) => {
   if (!usuario || usuario.rol !== 'ESTUDIANTE') return
   try {
     const res = await academicService.getMisInscripciones()
-    console.log('INSCRIPCIONES:', JSON.stringify(res.data[0], null, 2))
     const normalized = (res.data || []).map(i => ({
   ...i,
   materiaName: i.materia?.nombre || '',

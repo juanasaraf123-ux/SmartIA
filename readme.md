@@ -1,6 +1,61 @@
 # 🎓 EduSmart AI+
 
-Plataforma educativa full-stack que conecta profesores y estudiantes en un entorno de aprendizaje interactivo, con gestión académica, evaluaciones, foros, juegos educativos y asistente de IA.
+Plataforma educativa full-stack con **inteligencia artificial integrada en toda la experiencia**: califica entregas con rúbrica, llena la planilla de notas, genera material pedagógico, detecta estudiantes en riesgo y le da a cada estudiante un tutor personal que guía sin hacer la tarea.
+
+---
+
+## ✨ Novedades v3 — IA en todo
+
+### 👨‍🏫 Para el profesor
+| Función | Qué hace |
+|---|---|
+| 🧑‍⚖️ **Calificador IA** (`/profesor/calificar`) | Lee cada entrega (texto, **PDF y Word**), la evalúa criterio por criterio con la rúbrica y propone nota + retroalimentación. El profesor aprueba una por una o todas a la vez. Marca alertas (posible copia, texto generado por IA, intentos de manipular la nota). |
+| ⚡ **Pre-calificación automática** | Cuando un estudiante entrega, la IA la analiza en segundo plano: el profesor la encuentra lista para aprobar. |
+| 📒 **Planilla de notas** (`/profesor/planilla`) | Estudiantes × actividades y quizzes, edición directa en la celda, promedios ponderados (peso por actividad), sugerencias IA en un clic, orden por riesgo y exportación a Excel/CSV. |
+| 📐 **Rúbricas** | Editor de rúbricas con generación por IA, al crear la actividad o desde el calificador. |
+| 🪄 **Estudio IA** (`/profesor/estudio`) | 13 herramientas: plan de clase, unidad didáctica, actividad evaluable, quiz, examen imprimible con clave, rúbrica, lectura nivelada, explicar de 3 formas, gamificación, preguntas para foro, **adaptación para NEE (DUA)**, comunicados y observaciones de boletín. Quizzes y actividades se **publican directo** en una materia. Biblioteca para guardar recursos. |
+| 🔭 **Insights IA** (`/profesor/insights`) | Diagnóstico del grupo, índice de salud académica, alertas de estudiantes en riesgo con acción sugerida, temas débiles y recomendaciones. Botón para escribirle al estudiante con un mensaje redactado por IA. |
+| ✨ **Crear actividad con IA** | En *Mis Cursos*, escribe un tema y la IA arma título, instrucciones y rúbrica. |
+| 💬 **Resumen de foros** | La IA resume las participaciones: ideas clave, errores conceptuales y quién participó superficialmente. |
+
+### 👨‍🎓 Para el estudiante
+| Función | Qué hace |
+|---|---|
+| 🧠 **Aprende con IA** (`/estudiante/aprende`) | Tutor con memoria y 4 modos (socrático, explicar, fácil, ponme a prueba), **ruta de estudio de 7 días** basada en sus notas y la retroalimentación recibida, **flashcards** con volteo y repaso, **práctica adaptativa** que sube o baja de nivel. XP, niveles y rachas. |
+| 🧐 **Revisar borrador** | Antes de entregar, checklist contra la rúbrica + preguntas guía. No da la nota ni las respuestas. |
+| 💬 **Retroalimentación visible** | Ve la retroalimentación del profesor y su desempeño por criterio, con acceso directo al tutor para repasar. |
+
+### 🤝 Comunicación
+- **Mensajes directos** profesor ↔ estudiante (solo entre quienes comparten materia), confirmación de lectura, plantillas rápidas y botón ✨ para mejorar el mensaje con IA.
+- **Mensaje a todo un grupo** y **anuncios** (con marca de importante), con notificaciones.
+- **Asistente flotante 🤖** en todas las páginas: conoce la página donde estás y recuerda la conversación.
+
+### 🌐 Página de ventas
+`/` muestra una landing con funciones, comparación y precios para usuarios sin sesión.
+
+---
+
+## 🚀 Puesta en marcha rápida
+
+```bash
+cd backend
+cp .env.example .env        # completa DATABASE_URL, DIRECT_URL, JWT_SECRET y GROQ_API_KEY
+npm install
+npx prisma db push          # crea las tablas nuevas
+npm run seed                # (opcional) datos demo
+npm run dev
+```
+
+```bash
+cd frontend
+cp .env.example .env
+npm install
+npm run dev
+```
+
+**Usuarios demo** (después de `npm run seed`): `profe@demo.com` / `demo1234` y `estudiante1@demo.com` … `estudiante5@demo.com` / `demo1234`. Clave de matrícula: `CIEN10`.
+
+Si prefieres aplicar los cambios de base de datos a mano (por ejemplo en el editor SQL de Supabase), el script está en `backend/prisma/sql/2026-11-ia-comunicacion.sql`.
 
 ---
 

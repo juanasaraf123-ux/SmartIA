@@ -9,8 +9,9 @@ const crearQuiz = async (req, res) => {
 
     const materia = await prisma.materia.findUnique({
       where: { id: parseInt(materiaId) },
-      include: { inscripciones: true }
+      include: { inscripciones: true, grado: { include: { periodo: true } } }
     })
+    if (!materia || materia.grado.periodo.profesorId !== req.usuario.id) return res.status(403).json({ message: 'Sin permiso' })
 
     const quiz = await prisma.quiz.create({
       data: {
